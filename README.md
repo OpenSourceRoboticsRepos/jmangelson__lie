@@ -9,6 +9,7 @@ Special Euclidean group and the Special Orthogonal group in three dimensions.
 ### How to build the code? ###
 
 Required third party libs:
+
 * [Eigen3](http://eigen.tuxfamily.org/index.php?title=Main_Page)
 
 This software is constructed according to the [Pods software policies and templates](http://sourceforge.net/projects/pods).
