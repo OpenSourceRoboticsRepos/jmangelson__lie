@@ -13,10 +13,10 @@ typedef Eigen::Matrix<double, 4, 4, Eigen::RowMajor> Matrix4dRow;
 typedef Eigen::Matrix<double, 6, 6, Eigen::RowMajor> Matrix6dRow;
 typedef Eigen::Matrix<double, 6, 1>  Vector6d;
 
-////////////////////////////////////////////////
-// The SE3 class represents an element of SE(3) 
-////////////////////////////////////////////////
-class SE3
+///////////////////////////////////////////////////////////
+// The SE3 class represents an element of the SE(3) group
+///////////////////////////////////////////////////////////
+class SE3 : public LieGroup<SE3, 6>
 {
  private:
   Matrix4dRow H_;
@@ -97,69 +97,57 @@ class SE3
   {
     return H_;
   }
+
+  // static SE3 Exp(const TangentVector& v)
+  // {
+  //   return
+  // }
+
+  static SE3 Exp(const TangentVector& xi)
+  {
+    Eigen::Vector3d p = xi.head<3>();
+    Eigen::Vector3d w = xi.tail<3>();
+
+    Matrix4dRow T = Matrix4dRow::Identity();
+    T.block(0,0,3,3) = SO3::Exp(w)();
+    T.block(0,3,3,1) = SO3::J_l(w)*p;
+
+    return T;
+  }
+
+  static TangentVector Log(const SE3& T)
+  {
+    Eigen::Vector3d t = T.t();
+
+    Eigen::Vector3d w = SO3::Log(T.R());
+
+    Vector6d xi;
+    xi.head<3>() = SO3::J_l_inv(w)*t;
+    xi.tail<3>() = w;
+
+    return xi;      
+  }
+
+  static Matrix6dRow Ad(const SE3& T)
+  {
+
+    Matrix3dRow R = T.R()();
+    TangentVector xi = SE3::Log(T);
+    Eigen::Vector3d phi = xi.tail<3>();
+    //    so3 phi(xi.w());
+    Matrix3dRow J = SO3::J_l(phi);
+  
+    Matrix6dRow ad_T;
+    ad_T.block(0, 0, 3, 3) = R;
+    ad_T.block(3, 0, 3, 3) = Eigen::Matrix3d::Zero();
+    ad_T.block(3, 3, 3, 3) = R;
+    ad_T.block(0, 3, 3, 3) = skew(J * xi.head<3>())*R;
+
+    return ad_T;
+  }
+
+  
 };
-
-////////////////////////////////////////////////////////////////////////////
-// The se3 class represents an element of se(3) or the lie algebra of SE(3)
-////////////////////////////////////////////////////////////////////////////
-
-class se3
-{
- private:
-  Vector6d xi_;
-
- public:
-  EIGEN_MAKE_ALIGNED_OPERATOR_NEW
-
-  se3()
-      : xi_()
-  {
-    xi_ = Vector6d::Zero();
-  }
-
-  se3(const se3& xi_mat)
-      : xi_(xi_mat.vec())
-  {}
-
-  se3(const Vector6d& xi)
-    : xi_(xi)      
-  {}
-
-  se3(const Eigen::Vector3d& p,
-      const Eigen::Vector3d& w)
-    : xi_()      
-  {
-    xi_.head<3>() = p;
-    xi_.tail<3>() = w;
-  }
-
-  Vector6d vec() const
-  {
-    return this->xi_;
-  }
-
-  Eigen::Vector3d p() const
-  {
-    return this->xi_.head<3>();
-  }
-
-  Eigen::Vector3d w() const
-  {
-    return this->xi_.tail<3>();
-  }
-
-  Matrix4dRow operator()() const
-  {
-    Matrix4dRow xi_mat;
-    xi_mat <<
-                   0,  -this->xi_(5),  this->xi_(4), this->xi_(0),
-        this->xi_(5),              0, -this->xi_(3), this->xi_(1),
-       -this->xi_(4),   this->xi_(3),             0, this->xi_(2),
-                   0,              0,             0,            0;
-    return xi_mat;
-  }
-};
-
 
 /////////////////////////////////
 // Important Operators
@@ -176,66 +164,6 @@ std::ostream& operator<<(std::ostream& os, const SE3& rhs)
 {
   os << rhs();
   return os;
-}
-
-// Eigen::Vector4d operator*(const SE3& lhs, const Eigen::Vector4d& rhs)
-// {
-//   Matrix4dRow lhs_mat = lhs();
-//   Eigen::Vector4d result = lhs_mat*rhs;
-//   return result;
-// }
-
-// Eigen::Vector4d operator*(const SE3& lhs, const Eigen::VectorXd& rhs)
-// {
-//   assert(rhs.rows() == 4);
-
-//   Matrix4dRow lhs_mat = lhs();
-//   Eigen::Vector4d result = lhs_mat*rhs;
-//   return result;
-// }
-
-
-
-se3 operator +(const se3& lhs, const se3& rhs)
-{
-  Vector6d result = lhs.vec() + rhs.vec();
-  se3 H = se3(result);
-  return H;
-}
-
-std::ostream& operator<<(std::ostream& os, const se3& rhs)  
-{
-  os << rhs();
-  return os;
-} 
-
-/////////////////////////////////////
-// Important Lie Group Operations
-/////////////////////////////////////
-
-SE3 exp(const se3& xi)
-{
-  Eigen::Vector3d p = xi.p();
-  so3 w(xi.w());
-
-  Matrix4dRow T = Matrix4dRow::Identity();
-  T.block(0,0,3,3) = exp(w)();
-  T.block(0,3,3,1) = J_l(w)*p;
-
-  return T;
-}
-
-se3 log(const SE3& T)
-{
-  Eigen::Vector3d t = T.t();
-
-  so3 w = log(T.R());
-
-  Vector6d xi;
-  xi.head<3>() = J_l_inv(w)*t;
-  xi.tail<3>() = w.vec();
-
-  return se3(xi);      
 }
 
 }; // namespace Lie

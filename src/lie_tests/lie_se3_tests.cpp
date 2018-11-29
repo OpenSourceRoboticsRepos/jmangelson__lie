@@ -77,7 +77,7 @@ TEST(ExpTest, Test1)
   Lie::Vector6d xi_vec;
   xi_vec << 1, 2, 3, PI/2, PI/3, PI/4;
 
-  Lie::se3 xi(xi_vec);
+  Lie::SE3::TangentVector xi(xi_vec);
 
   Eigen::Matrix4d H_true;
   H_true <<
@@ -86,7 +86,7 @@ TEST(ExpTest, Test1)
       -0.025949828813285,   0.970052781817283,  -0.241504051463141,   2.673970915567433,
       0,                   0,                   0,   1.000000000000000;
 
-  auto H = exp(xi);
+  auto H = Lie::SE3::Exp(xi);
 
   ASSERT_MATRICES_APPROX_EQ(H(), H_true);
 }
@@ -95,7 +95,7 @@ TEST(ExpLogTest, Test1)
 {
   Lie::SE3 H(1, 2, 3, 4, 5, 6);
 
-  Lie::SE3 H_prime = exp( log( H ) );
+  Lie::SE3 H_prime = Lie::SE3::Exp( Lie::SE3::Log( H ) );
 
   ASSERT_MATRICES_APPROX_EQ(H_prime(), H());
 }
@@ -107,9 +107,31 @@ TEST(LogExpTest, Test1)
   Lie::Vector6d xi_vec;
   xi_vec << 20, 1, -10, PI/2, PI/3, PI/4;
 
-  Lie::se3 xi(xi_vec);
+  Lie::SE3::TangentVector xi(xi_vec);
 
-  Lie::se3 xi_prime = log(exp(xi));
+  Lie::SE3::TangentVector xi_prime = Lie::SE3::Log(Lie::SE3::Exp(xi));
 
-  ASSERT_MATRICES_APPROX_EQ(xi_prime.vec(), xi_vec);
+  ASSERT_MATRICES_APPROX_EQ(xi_prime, xi_vec);
+}
+
+TEST(AdjointTest, Test1)
+{
+  Lie::Vector6d xi_vec;
+  xi_vec << 1, 2, 3, 1, 2, 3;
+
+  Lie::SE3::TangentVector xi(xi_vec);
+  Lie::SE3 T = Lie::SE3::Exp(xi);
+
+  auto Adj = Lie::SE3::Ad(T);
+
+  Lie::Matrix6dRow Adj_true;
+  Adj_true <<
+      -0.694920557641312,   0.713520990527788,   0.089292858861912,     1.961977253859538,   2.174054531785847,  -2.103362105810411, 
+      -0.192006972791999,  -0.303785044339471,   0.933192353823647,    -2.777739840665705,   1.509213272199645,  -0.080228901244528,
+      0.692978167741770,    0.631349699383718,   0.348107477830265,     1.197834142490624,  -1.730827025395046,   0.754606636099822,
+      0,                   0,                    0,                    -0.694920557641312,   0.713520990527788,   0.089292858861912,
+      0,                   0,                    0,                    -0.192006972791999,  -0.303785044339471,   0.933192353823647,
+      0,                   0,                    0,                     0.692978167741770,   0.631349699383718,   0.348107477830265;
+
+  ASSERT_MATRICES_APPROX_EQ(Adj, Adj_true);
 }
