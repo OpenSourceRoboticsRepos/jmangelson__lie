@@ -1,7 +1,6 @@
 /////////////////////////////////////
 // Generates Figures 4, 8, 9
 
-
 #include "lie/se3.hpp"
 #include "mr/stat.hpp"
 #include "mr/ct.hpp"
@@ -17,7 +16,6 @@ Eigen::MatrixXd threshold_matrix(const Eigen::MatrixXd& mat, double min)
     for(int j=0;j<mat.cols();j++)
     {
       if(fabs(mat(i, j)) < min )
-        //         fabs(mat(i, j)) > max)
       {
         new_mat(i, j) = 0;
       }
@@ -51,10 +49,6 @@ perform_evaluation(double rho=0.4, double rot_scale=5, double tran_scale=5, doub
 
   std::vector<double> result;
   
-
-
-  //double rho = 0.4;//0.6;
-  
   // Use Lie Algebra Based Uncertainty Propogation
   double PI = 3.14159265359;  
   Lie::SE3 T_ab_mu (1, 0, 0, 0.0, 0.0, 0);//-PI/4.0);
@@ -62,9 +56,7 @@ perform_evaluation(double rho=0.4, double rot_scale=5, double tran_scale=5, doub
   Eigen::VectorXd zero = Eigen::VectorXd::Zero(6);
   Eigen::VectorXd diag(6);
   diag << 0.001*tran_scale, 0.00001*tran_scale, 0.00001, 0.00001, 0.00001, 0.003*rot_scale;
-  //diag << 0.005, 0.005, 0.00001, 0.00001, 0.00001, 0.006;
   Eigen::MatrixXd cov = diag.asDiagonal();
-  //  cov = cov*noise_scale;
 
   Eigen::MatrixXd cross_cov = cov*rho;
   Eigen::MatrixXd block_cov(12,12);
@@ -73,9 +65,7 @@ perform_evaluation(double rho=0.4, double rot_scale=5, double tran_scale=5, doub
   block_cov.block(6,0,6,6) = cross_cov;
   block_cov.block(0,6,6,6) = cross_cov;
   
-  
   int NUM_SAMPLES = 1000;
-  //int NUM_STEPS = 13;  
 
   std::vector<Lie::SE3> final_poses;
  
@@ -174,8 +164,6 @@ perform_evaluation(double rho=0.4, double rot_scale=5, double tran_scale=5, doub
     tracks.push_back( std::make_pair(track_x, track_y) );
   }
 
-  //  LieUtils::plot_se3_elements_2d(final_poses, "b", true);
-
   if(plot)
   {
     for( auto track_pair : tracks )
@@ -187,35 +175,17 @@ perform_evaluation(double rho=0.4, double rot_scale=5, double tran_scale=5, doub
   // Plot Sample Covariance Matrix
   auto Mean_Final_Position = MR::STAT::mvg_mu(final_locations);
   auto Sample_Cov = MR::STAT::mvg_cov(final_locations);  
-  // LieUtils::plot_xy_sigma_error_ellipse(Mean_Final_Position(0),
-  //                                       Mean_Final_Position(1),
-  //                                       Sample_Cov, 3, "b", "Sample Covariance", {{"linewidth", "2"}});  
-    // Plot SSC Estimated Covariance
-  //  LieUtils::plot_frame(x_gt(0), x_gt(1), x_gt(5), "r");
-  //  std::cout << "Sigma_x_gt:\n" << Sigma_x_gt << "\n";
 
   if(plot)
   {
   
     LieUtils::plot_xy_sigma_error_ellipse(x_gt(0), x_gt(1), Sigma_x_gt, sqrt(9.2103), "r", "SSC Head-to-Tail ([5])", {{"linewidth", "2"}, {"alpha", "0.5"}});
 
-    // Plot Lie Algebra Based Uncertainty Estimate
-
-    // Plot Tracks
   
-    //  LieUtils::plot_flattened_sigma_error_ellipsoid(T_gt, sqrt(20.06));
     LieUtils::plot_flattened_sigma_error_ellipsoid_3dsphere(T_gt, sqrt(20.06), "g", {{"linewidth", "2"}, {"alpha", "0.5"}}, "Joint Lie Algebra Comp (Proposed)");  
   
     LieUtils::plot_flattened_sigma_error_ellipsoid_3dsphere(T_gt_indep, sqrt(20.06), "c", {{"linewidth", "2"}, {"alpha", "0.5"}}, "Indep. Lie Algebra Comp ([1])");
 
-  
-    // LieUtils::plot_sigma_error_ellipsoid(T_gt_indep, sqrt(20.06), "c", {{"linewidth", "2"}}, "Lie Algebra Composition (w/o corr.) [10]");
-
-    // LieUtils::plot_sigma_error_ellipsoid(T_gt, sqrt(20.06), "g", {{"linewidth", "2"}}, "Lie Algebra Composition (with corr.) Proposed");
-
-
-  
-    //  plt::rc("legend", {{"fontsize", "16"}});  
     plt::legend("lower left");
     plt::xlabel("x (meters)");
     plt::ylabel("y (meters)");
@@ -223,25 +193,9 @@ perform_evaluation(double rho=0.4, double rot_scale=5, double tran_scale=5, doub
     plt::xlim(-7, 18);
   }
 
-  
-  //  plt::xlim(0, 1*NUM_STEPS+1);
-  //  plt::axis("equal");
-  
-  //  plt::scatter(std::vector<double>({0}), std::vector<double>({0}), 3, "b");
-
-
-  //  std::cout << "Pose T_ab mu:\n" << T_ab_mu << "\n";
-  //  std::cout << "Xi_ab cov:\n" << cov << "\n";
-
-
-  // Percent Samples that fall within lie algebra ellipsoid
-  //  std::cout << T_gt.marginal_cov() << "\n";  
-  //  std::cout << T_gt.marginal_cov().inverse() << "\n";
-
   // Including Cross Covariance
   std::cout << "Joint Propogation in the Lie Algebra: \n";
   auto Information = threshold_matrix(T_gt.marginal_cov().inverse(), 1e-8);
-  //  std::cout << "Information: \n" << Information << "\n";
   
   double num_valid_samples_99p9perc = 0;
   double num_valid_samples_68p27perc = 0;
@@ -249,37 +203,22 @@ perform_evaluation(double rho=0.4, double rot_scale=5, double tran_scale=5, doub
   {
     auto error = Lie::compose(s, T_gt.mu().inverse());    
     auto error_vec = Lie::SE3::Log(error);
-    //    std::cout << error_vec.transpose() << "\n";
-    //std::cout << "\n" << error_vec.transpose() << "\n";
     auto mahal_dist_squared = error_vec.transpose() * Information * error_vec;
 
-    //    std::cout << mahal_dist_squared << "\n";
     if(mahal_dist_squared(0) < 22.4577) //p = 0.99p973, dof=6 20.061901972375509
-    //    if(mahal_dist_squared(0) < 13.9) //p = 0.99p973, dof=3
-
     {
       num_valid_samples_99p9perc++;
     }
-    // if(mahal_dist_squared(0) < 7.038515491144959) //p = 0.6827, dof=6 7.038515491144959
-    // {
-    //   num_valid_samples_68p27perc++;
-    // }    
   }
 
 
   double perc_valid_99p9 = num_valid_samples_99p9perc/NUM_SAMPLES*100.0;
   std::cout << "Percent within 99.9% covariance bounds (with correlation): " << perc_valid_99p9 << "\n";
-  // double perc_valid_68p27 = num_valid_samples_68p27perc/NUM_SAMPLES*100.0;
-  // std::cout << "Percent within 68.27% (1-Sigma) covariance bounds (with correlation): " << perc_valid_68p27 << "\n";  
-
   result.push_back(perc_valid_99p9);
-
-
   
   // Independent - Excluding Cross Covariance
   std::cout << "Independent Propogation in the Lie Algebra: \n";  
   auto Information_indep = threshold_matrix(T_gt_indep.marginal_cov().inverse(), 1e-8);
-  //  std::cout << "Information Independent: \n" << Information_indep << "\n";
   
   num_valid_samples_99p9perc = 0;
   num_valid_samples_68p27perc = 0;
@@ -287,20 +226,12 @@ perform_evaluation(double rho=0.4, double rot_scale=5, double tran_scale=5, doub
   {
     auto error = Lie::compose(s, T_gt_indep.mu().inverse());    
     auto error_vec = Lie::SE3::Log(error);
-    //std::cout << "\n" << error_vec.transpose() << "\n";
     auto mahal_dist_squared = error_vec.transpose() * Information_indep * error_vec;
 
-    //    std::cout << mahal_dist_squared << "\n";
     if(mahal_dist_squared(0) < 22.4577) //p = 0.99p973, dof=6 20.061901972375509
-    //if(mahal_dist_squared(0) < 13.9) //p = 0.99p973, dof=3 
-
     {
       num_valid_samples_99p9perc++;
     }
-    // if(mahal_dist_squared(0) < 7.038515491144959) //p = 0.6827, dof=6 7.038515491144959
-    // {
-    //   num_valid_samples_68p27perc++;
-    // }    
   }
 
   
@@ -310,24 +241,16 @@ perform_evaluation(double rho=0.4, double rot_scale=5, double tran_scale=5, doub
   std::cout << "Percent within 99.9% covariance bounds (w/o correlation): " << perc_valid_99p9 << "\n";
 
   result.push_back(perc_valid_99p9);
-  // perc_valid_68p27 = num_valid_samples_68p27perc/NUM_SAMPLES*100.0;
-  // std::cout << "Percent within 68.27% (1-Sigma) covariance bounds (w/o correlation): " << perc_valid_68p27 << "\n"
-      ;  
-
 
   // SSC Head To Tail
   std::cout << "SSC Head To Tail: \n";
-  //  Eigen::MatrixXd Sigma_xy_SSC = Sigma_x_gt.topLeftCorner(2,2);
   auto Information_ssc = threshold_matrix(Sigma_x_gt.inverse(), 1e-8);
-  //auto Information_ssc = threshold_matrix(Sigma_xy_SSC.inverse(), 1e-8);  
-  //  std::cout << "Information SSC: \n" << Information_ssc << "\n";
   
   num_valid_samples_99p9perc = 0;
   num_valid_samples_68p27perc = 0;
   for(auto s : final_poses)
   {
     Eigen::VectorXd error = SE3_to_xyzrph(T_gt.mu()) - SE3_to_xyzrph(s);
-    //    Eigen::VectorXd error_vec = error.head(2);
     Eigen::VectorXd error_vec = error;
     error_vec(3) = minimized_angle(error(3));
     error_vec(4) = minimized_angle(error(4));
@@ -335,16 +258,10 @@ perform_evaluation(double rho=0.4, double rot_scale=5, double tran_scale=5, doub
     
     auto mahal_dist_squared = error_vec.transpose() * Information_ssc * error_vec;
 
-    //    std::cout << mahal_dist_squared << "\n";
     if(mahal_dist_squared(0) < 22.4577)//20.061901972375509) //p = 0.99p973, dof=6 20.061901972375509
-    //if(mahal_dist_squared(0) < 13.81) //p = 0.99p973, dof=2
     {
       num_valid_samples_99p9perc++;
     }
-    // if(mahal_dist_squared(0) < 7.038515491144959) //p = 0.6827, dof=6 7.038515491144959
-    // {
-    //   num_valid_samples_68p27perc++;
-    // }    
   }
 
   
@@ -352,9 +269,6 @@ perform_evaluation(double rho=0.4, double rot_scale=5, double tran_scale=5, doub
 
   perc_valid_99p9 = num_valid_samples_99p9perc/NUM_SAMPLES*100.0;
   std::cout << "Percent within 99.9% covariance bounds (SSC): " << perc_valid_99p9 << "\n";
-  // perc_valid_68p27 = num_valid_samples_68p27perc/NUM_SAMPLES*100.0;
-  // std::cout << "Percent within 68.27% (1-Sigma) covariance bounds (w/o correlation): " << perc_valid_68p27 << "\n";  
-
 
   result.push_back(perc_valid_99p9);
 
@@ -428,7 +342,6 @@ int main()
     plt::named_plot(std::string("Joint Lie Algebra Comp (Proposed)"), noise_scale, percent_inside_joint, "g");
     plt::named_plot("Indep. Lie Algebra Comp ([1])", noise_scale, percent_inside_indep, "c");
     plt::named_plot("SSC Head-to-tail ([5])", noise_scale, percent_inside_ssc, "r");
-    //    plt::legend("lower left");
   }
   {
     std::vector<double> noise_scale;
@@ -458,8 +371,6 @@ int main()
 
     plt::tight_layout();
   }
-
-  
   
   plt::show();
 }

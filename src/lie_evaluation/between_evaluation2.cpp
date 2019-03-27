@@ -14,7 +14,6 @@ Eigen::MatrixXd threshold_matrix(const Eigen::MatrixXd& mat, double min)
     for(int j=0;j<mat.cols();j++)
     {
       if(fabs(mat(i, j)) < min )
-        //         fabs(mat(i, j)) > max)
       {
         new_mat(i, j) = 0;
       }
@@ -44,8 +43,6 @@ int main()
   {
     alpha_value.push_back(alpha);
 
-    //  Lie::SE3 T_g1_mu (10, 10, 0, 0.0, 0.0, PI/4.0);//-PI/4.0);
-    //  Lie::SE3 T_g2_mu (12, 12, 0, 0.0, 0.0, PI/4.0);//-PI/4.0);
     Lie::SE3 T_g1_mu (3, 3, 0, 0.0, 0.0, PI/4.0);//-PI/4.0);
     Lie::SE3 T_g2_mu (4.5, 4.5, 0, 0.0, 0.0, PI/4.0);//-PI/4.0);    
 
@@ -55,13 +52,9 @@ int main()
     cov.block(0,0,6,6) = diag.asDiagonal();
     cov.block(6,6,6,6) = diag.asDiagonal();
     Eigen::VectorXd cross(6);
-  //  cross << 0.0045, 0.0045, 0, 0, 0, 0.005;
-  //  cross(0, 1) = 0.0005;
-  //  cross(1, 0) = 0.0005;
     cross << 0.0005, 0.0005, 0, 0, 0, 0.005;      
     cov.block(0,6,6,6) = cross.asDiagonal();
     cov.block(6,0,6,6) = cross.asDiagonal();
-    //  cov = MR::STAT::rand_cov(12);
 
     cov = cov*alpha;
 
