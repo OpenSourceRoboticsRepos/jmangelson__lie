@@ -116,6 +116,60 @@ TEST(SO3MultTest, Test2)
   ASSERT_MATRICES_APPROX_EQ(V, V_true);
 }
 
+TEST(SO3ComposeTest, Test1)
+{
+  double PI = 3.14159265359;
+  Lie::SO3 R1(PI/2, 0, 0);
+  Lie::SO3 R2(PI/2, 0, 0);
+  Lie::SO3 R3(PI/2, 0, 0);
+  Lie::SO3 R4(PI/2, 0, 0);
+
+  Eigen::Matrix3d R_true;
+  R_true <<
+      1, 0, 0,
+      0, 1, 0,
+      0, 0, 1;
+
+
+  auto R_Compose1 = R1.compose(R2).compose(R3).compose(R4);
+  auto R_Compose2 = compose(compose(R1, R2), compose(R3, R4));
+
+  ASSERT_MATRICES_APPROX_EQ(R_Compose1(), R_true);
+  ASSERT_MATRICES_APPROX_EQ(R_Compose2(), R_true);
+}
+
+TEST(SO3BetweenTest, Test1)
+{
+  double PI = 3.14159265359;
+  Lie::SO3 R1(0, 0, 0);
+  Lie::SO3 R2(PI/2, 0, 0);
+  Lie::SO3 R3(PI, 0, 0);
+
+  Lie::SO3 R4(-PI, 0, 0);
+
+
+  auto R_Between1a = R1.between(R3);
+  ASSERT_MATRICES_APPROX_EQ(R_Between1a(), R3());
+  auto R_Between1b = between(R1, R3);
+  ASSERT_MATRICES_APPROX_EQ(R_Between1b(), R3());
+  
+  auto R_Between2a = R1.between(R3);
+  ASSERT_MATRICES_APPROX_EQ(R_Between2a(), R3());
+  auto R_Between2b = between(R1, R3);
+  ASSERT_MATRICES_APPROX_EQ(R_Between2b(), R3());  
+
+  auto R_Between3a = R2.between(R3);
+  ASSERT_MATRICES_APPROX_EQ(R_Between3a(), R2());
+  auto R_Between3b = between(R2, R3);
+  ASSERT_MATRICES_APPROX_EQ(R_Between3b(), R2());  
+
+  auto R_Between4a = R3.between(R1);
+  ASSERT_MATRICES_APPROX_EQ(R_Between4a(), R4());
+  auto R_Between4b = between(R3, R1);
+  ASSERT_MATRICES_APPROX_EQ(R_Between4b(), R4());  
+}
+
+
 
 TEST(SO3InvTest, Test1)
 {
@@ -385,5 +439,4 @@ TEST(LeftJacobianInverseTest, ZeroTest)
       0, 0, 1;
 
   ASSERT_MATRICES_APPROX_EQ(Jinv, Jinv_true);
-  
 }

@@ -84,6 +84,14 @@ class SO3 : public LieGroup<SO3, 3>
     return R_;
   }
 
+  // Multiplication Action
+  SO3 operator*(const SO3& rhs) const
+  {
+    Matrix3dRow result = (*this)()*rhs();
+    SO3 R = SO3(result);
+    return R;
+  }
+  
   static SO3 Exp(const TangentVector& v)
   {
     double theta = sqrt( pow(v(0), 2.0) + pow(v(1), 2.0) + pow(v(2), 2.0) );
@@ -172,19 +180,13 @@ class SO3 : public LieGroup<SO3, 3>
   
     return Jinv;
   }
+
+  using LieGroup<SO3, 3>::inverse;
 };
 
-/////////////////////////////////
-// Important Operators
-/////////////////////////////////
-
-SO3 operator*(const SO3& lhs, const SO3& rhs)
-{
-  Matrix3dRow result = lhs()*rhs();
-  SO3 R = SO3(result);
-  return R;
-}
-
+////////////////////////////////////
+// Other Useful Operators
+////////////////////////////////////
 std::ostream& operator<<(std::ostream& os, const SO3& rhs)  
 {
   os << rhs();
@@ -204,6 +206,9 @@ Eigen::Vector3d operator*(const SO3& lhs, const Eigen::VectorXd& rhs)
   Eigen::Vector3d result = lhs()*rhs;
   return result;
 }
+  
+
+
 
 }; // namespace Lie
 #endif //__LIE_SO3_HPP

@@ -92,16 +92,19 @@ class SE3 : public LieGroup<SE3, 6>
             this->R().inverse()() * this->t() * (-1));
     return inv;
   }
-  
+
+  // Multiplication Action
+  SE3 operator*(const SE3& rhs) const 
+  {
+    Matrix4dRow result = (*this)()*rhs();
+    SE3 H = SE3(result);
+    return H;
+  }
+
   Matrix4dRow operator()() const
   {
     return H_;
   }
-
-  // static SE3 Exp(const TangentVector& v)
-  // {
-  //   return
-  // }
 
   static SE3 Exp(const TangentVector& xi)
   {
@@ -146,20 +149,12 @@ class SE3 : public LieGroup<SE3, 6>
     return ad_T;
   }
 
-  
+  using LieGroup<SE3, 6>::inverse;
 };
 
 /////////////////////////////////
-// Important Operators
+// Other Useful Operators
 /////////////////////////////////
-
-SE3 operator*(const SE3& lhs, const SE3& rhs)
-{
-  Matrix4dRow result = lhs()*rhs();
-  SE3 H = SE3(result);
-  return H;
-}
-
 std::ostream& operator<<(std::ostream& os, const SE3& rhs)  
 {
   os << rhs();

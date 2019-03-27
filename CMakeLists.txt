@@ -11,7 +11,7 @@ enable_testing ()
 #find_package(GMock REQUIRED)
 
 # CXX flags
-add_flag(CMAKE_CXX_FLAGS "-std=c++11")
+add_flag(CMAKE_CXX_FLAGS "-std=c++14")
 
 # add_flag(CMAKE_CXX_FLAGS "-Wall")
 # add_flag(CMAKE_CXX_FLAGS "-Wpedantic")

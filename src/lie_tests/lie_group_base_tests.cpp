@@ -331,6 +331,7 @@ TEST_F(UncertainStateTest, JointMarginalDeathTest2)
   ASSERT_DEATH(Eigen::MatrixXd marg_ab = state.marginal_cov({3}), "");
 }
 
+
 class UncertainGroupElementRefTest : public ::testing::Test {
  public:
   class GroupOne : public Lie::LieGroup<GroupOne, 1>
@@ -339,7 +340,21 @@ class UncertainGroupElementRefTest : public ::testing::Test {
     int val_;
     GroupOne() : val_(0){}
     GroupOne(int val) : val_(val){}
-  };  
+
+    GroupOne operator*(const GroupOne& rhs) const
+    {
+      GroupOne result(this->val_ * rhs.val_);
+      return result;
+    }
+
+    static
+    Eigen::MatrixXd Ad(const GroupOne& g)
+    {
+      auto one = Eigen::MatrixXd::Constant(1, 1, 1);
+      return one;
+    }
+  };
+
   class GroupTwo : public Lie::LieGroup<GroupTwo, 2>
   {
    public:
@@ -392,6 +407,114 @@ TEST_F(UncertainGroupElementRefTest, ComposeTest1)
   Lie::UncertainGroupElementRef<GroupOne, StateT>  a_ref(state, 0);
   Lie::UncertainGroupElementRef<GroupOne, StateT>  b_ref(state, 1);  
 
-  Lie::compose(a_ref, b_ref);
+  auto result = Lie::compose(a_ref, b_ref);
+}
+
+
+TEST_F(UncertainGroupElementRefTest, FactoryAndIndepTest1)
+{
+  GroupOne a(1);
+  GroupOne b(2);
+
+  Eigen::MatrixXd cov(2,2);
+  cov <<
+      1, 2,
+      2, 4;
+
+
+  auto uncertain_elements = Lie::make_uncertain_state(
+      std::make_tuple(a, b),
+      cov);
+  auto a_ref = std::get<0>(uncertain_elements);
+  auto b_ref = std::get<1>(uncertain_elements);
+
+  
+  ASSERT_EQ(a_ref.mu().val_, 1);
+  ASSERT_EQ(b_ref.mu().val_, 2);
+  ASSERT_MATRICES_APPROX_EQ(a_ref.marginal_cov(), cov.block(0,0,1,1));
+  ASSERT_MATRICES_APPROX_EQ(b_ref.marginal_cov(), cov.block(1,1,1,1));
+
+  ASSERT_FALSE(a_ref.is_independent_of(b_ref));
+
+  auto state = a_ref.get_raw_underlying_state();
+
+  ASSERT_MATRICES_APPROX_EQ(state->marginal_cov({0,1}), cov);
+}
+
+TEST_F(UncertainGroupElementRefTest, FactoryAndIndepTest2)
+{
+  GroupOne a(1);
+  GroupTwo b(2);
+
+  Eigen::MatrixXd cov(3,3);
+  cov <<
+      1, 2, 3,
+      2, 4, 5,
+      3, 5, 6;
+
+
+  auto uncertain_elements = Lie::make_uncertain_state(
+      std::make_tuple(a, b),
+      cov);
+  auto a_ref = std::get<0>(uncertain_elements);
+  auto b_ref = std::get<1>(uncertain_elements);
+
+  
+  ASSERT_EQ(a_ref.mu().val_, 1);
+  ASSERT_EQ(b_ref.mu().val_, 2);
+  ASSERT_MATRICES_APPROX_EQ(a_ref.marginal_cov(), cov.block(0,0,1,1));
+  ASSERT_MATRICES_APPROX_EQ(b_ref.marginal_cov(), cov.block(1,1,2,2));
+
+  ASSERT_FALSE(a_ref.is_independent_of(b_ref));
+  
+  auto state = a_ref.get_raw_underlying_state();
+  
+  ASSERT_MATRICES_APPROX_EQ(state->marginal_cov({0,1}), cov);
+}
+
+TEST_F(UncertainGroupElementRefTest, FactoryAndIndepTest3)
+{
+  GroupOne a(1);
+  GroupTwo b(2);
+
+  Eigen::MatrixXd cov_a(1,1);
+  cov_a << 1;
+
+  Eigen::MatrixXd cov_b(2,2);
+  cov_b <<
+      4, 5,
+      5, 6;
+
+  auto a_ref = Lie::make_uncertain_state(a, cov_a);
+  auto b_ref = Lie::make_uncertain_state(b, cov_b);
+
+  
+  ASSERT_EQ(a_ref.mu().val_, 1);
+  ASSERT_EQ(b_ref.mu().val_, 2);
+  ASSERT_MATRICES_APPROX_EQ(a_ref.marginal_cov(), cov_a);
+  ASSERT_MATRICES_APPROX_EQ(b_ref.marginal_cov(), cov_b);
+
+  ASSERT_TRUE(a_ref.is_independent_of(b_ref));
+}
+
+
+
+TEST_F(UncertainGroupElementRefTest, FactoryDeathTest1)
+{
+  GroupOne a(1);
+  GroupTwo b(2);
+  GroupOne c(1);
+
+  Eigen::MatrixXd cov(3,3);
+  cov <<
+      1, 2, 3,
+      2, 4, 5,
+      3, 5, 6;
+
+
+  ASSERT_DEATH(Lie::make_uncertain_state(std::make_tuple(a, b, c),
+                                         cov),
+               "");
+  // Dies because covariance size doesn't match total algebra dimension
 }
 

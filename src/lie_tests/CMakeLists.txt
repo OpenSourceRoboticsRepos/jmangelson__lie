@@ -2,7 +2,7 @@ file(GLOB test_files *tests.c *tests.cpp *tests.cc)
 
 ###############################
 # SETUP DEPENDENCIES for Tests
-set(REQUIRED_PACKAGES lie) 
+set(REQUIRED_PACKAGES lie mr) 
 
 #GMock and Gtest
 #set(GMOCK_LIBRARIES gmock gtest gtest_main)

@@ -62,8 +62,38 @@ function(pods_install_headers)
 	    install(FILES ${INCLUDE_OUTPUT_PATH}/${dest_dir}/${_header_name} DESTINATION include/${dest_dir})
 	endforeach(header)
 
-
 endfunction(pods_install_headers)
+
+
+
+function(pods_install_headers_relative)
+    list(GET ARGV -2 checkword)
+    if(NOT checkword STREQUAL DESTINATION)
+        message(FATAL_ERROR "pods_install_headers missing DESTINATION parameter")
+    endif()
+
+    list(GET ARGV -1 dest_dir)
+    list(REMOVE_AT ARGV -1)
+    list(REMOVE_AT ARGV -1)
+    #copy the headers to the INCLUDE_OUTPUT_PATH (${CMAKE_BINARY_DIR}/include)
+    foreach(header ${ARGV})
+      message(STATUS "${header}")
+        #get_filename_component(_header_name ${header} NAME)
+        configure_file(${header} ${INCLUDE_OUTPUT_PATH}/${dest_dir}/${header} @ONLY)
+	    #mark them to be installed
+	    install(FILES ${INCLUDE_OUTPUT_PATH}/${dest_dir}/${header} DESTINATION include/${dest_dir})
+	endforeach(header)
+    
+#     foreach(directory ${ARGV})
+#       #       get_filename_component(_directory_name ${directory} NAME)
+#       #      configure_file(${directory} ${INCLUDE_OUTPUT_PATH}/${dest_dir}/${_header_name} @ONLY)
+# 	    #mark them to be installed
+#         install(DIRECTORY ${directory} DESTINATION ${CMAKE_BINARY_DIR}/include/${dest_dir})
+# #	    install(FILES ${INCLUDE_OUTPUT_PATH}/${dest_dir}/${_header_name} 
+# 	  endforeach(header)
+
+endfunction(pods_install_headers_relative)
+
 
 # pods_install_executables(<executable1> ...)
 #
