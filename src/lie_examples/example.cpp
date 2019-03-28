@@ -117,5 +117,12 @@ int main()
   // the underlying matrix form
 
   std::cout << "T_jk:\n" << T_jk_mean() << "\n";
-  std::cout << "T_jk Cov:\n" << T_jk_cov << "\n";  
+  std::cout << "T_jk Cov:\n" << T_jk_cov << "\n";
+
+
+
+  
+  // Conversion from existing coordinate based representations can be performed
+  // using the unscented transform (See coord_change.hpp)
 }
+
