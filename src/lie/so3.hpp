@@ -6,7 +6,7 @@
 
 #include <Eigen/Core>
 
-#include "lie_group_base.hpp"
+#include "lie.hpp"
 
 namespace Lie
 {

@@ -7,7 +7,7 @@
 #include "index_sequence.hpp"
 #include "tuple_get_runtime2.hpp"
 
-#include "lie_group_base.hpp"
+#include "lie.hpp"
 #include "ut.hpp"
 
 namespace Lie

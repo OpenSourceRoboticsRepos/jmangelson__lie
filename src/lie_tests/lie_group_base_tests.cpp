@@ -1,4 +1,4 @@
-#include "lie/lie_group_base.hpp"
+#include "lie/lie.hpp"
 
 #include "gtest/gtest.h"
 

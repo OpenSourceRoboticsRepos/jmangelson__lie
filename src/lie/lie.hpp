@@ -1,5 +1,5 @@
-#ifndef __LIE_LIE_GROUP_BASE_HPP
-#define __LIE_LIE_GROUP_BASE_HPP
+#ifndef __LIE_LIE_HPP
+#define __LIE_LIE_HPP
 
 #undef NDEBUG
 #include <memory>
@@ -781,4 +781,4 @@ between(const UncertainElementRefT& lhs, const typename UncertainElementRefT::Li
 
 
 }; // namespace Lie
-#endif //__LIE_LIE_GROUP_BASE_HPP
+#endif //__LIE_LIE_HPP
