@@ -289,13 +289,15 @@ class UncertainGroupElementRef
   bool is_independent_of(const UncertainElementRefT& rhs) const;
 
   // Compose with other uncertain and known lie group elements of the same type
-  UncertainGroupElementRef<LieGroupT, StateT>
+  UncertainGroupElementRef<LieGroupT, UncertainState<LieGroupT> > 
+  //  UncertainGroupElementRef<LieGroupT, StateT>
   compose(const UncertainGroupElementRef<LieGroupT, StateT>& rhs) const;
 
-  UncertainGroupElementRef<LieGroupT, StateT>
+  //  UncertainGroupElementRef<LieGroupT, StateT>
+  UncertainGroupElementRef<LieGroupT, UncertainState<LieGroupT> >   
   compose(const LieGroupT& rhs) const;
 
-  UncertainGroupElementRef<LieGroupT, StateT>
+  UncertainGroupElementRef<LieGroupT, UncertainState<LieGroupT> > 
   inverse() const;  
 };
 
@@ -596,7 +598,7 @@ compose(const UncertainElementRefT& lhs, const typename UncertainElementRefT::Li
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
 template<typename LieGroupT, typename StateT>
-UncertainGroupElementRef<LieGroupT, StateT> 
+UncertainGroupElementRef<LieGroupT, UncertainState<LieGroupT> > 
 UncertainGroupElementRef<LieGroupT, StateT>::inverse() const
 {
   LieGroupT new_mean = this->mu().inverse();
