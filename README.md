@@ -20,6 +20,10 @@ To install:
 a `build/` directory. If one is not found it will be installed to
 `build/` in the local directory.
 
+### How to use the library? ###
+
+An example is given in `src/lie_examples/`.
+
 **System-wide:** `make BUILD_PREFIX=<build_location>` as root.
 
 ### Unit Testing
