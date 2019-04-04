@@ -3,14 +3,14 @@
 ### Lie ###
 
 Lie is a library that enables easy uncertainty characterization and propagation on elements of the
-Special Euclidean group and the Special Orthogonal group in three dimensions.
+Special Euclidean group and the Special Orthogonal group in two and three dimensions.
 
 ### How to build the code? ###
 
 Required third party libs:
 
 * [Eigen3](http://eigen.tuxfamily.org/index.php?title=Main_Page)
-* [python-2.7](https://packages.ubuntu.com/search?keywords=python2.7) Needed only for evaluation plotting.
+* [python-2.7](https://packages.ubuntu.com/search?keywords=python2.7) (Needed only for evaluation plotting.)
 
 This software is constructed according to the [Pods software policies and templates](http://sourceforge.net/projects/pods).
 
