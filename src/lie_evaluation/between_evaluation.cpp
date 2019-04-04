@@ -81,8 +81,11 @@ int main()
   plt::rc("font", {{"size", "18"}});      
   plt::rc("legend", {{"fontsize", "14"}});  
   
-  LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_g1, sqrt(11.34), "violet", {{"linewidth", "2"}, {"alpha", "0.5"}}, "$\\mathbf{T}_{g1}$", 17);//, {{"linewidth", "2"}}, "None");
-  LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_g2, sqrt(11.34), "m", {{"linewidth", "2"}, {"alpha", "0.5"}}, "$\\mathbf{T}_{g2}$", 17);//, {{"linewidth", "2"}});
+  //  LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_g1, sqrt(11.34), "violet", {{"linewidth", "2"}, {"alpha", "0.5"}}, "$\\mathbf{T}_{g1}$", 17);//, {{"linewidth", "2"}}, "None");
+  //  LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_g2, sqrt(11.34), "m", {{"linewidth", "2"}, {"alpha", "0.5"}}, "$\\mathbf{T}_{g2}$", 17);//, {{"linewidth", "2"}});
+
+  LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_g1, sqrt(12.56), "violet", {{"linewidth", "2"}, {"alpha", "0.5"}}, "$\\mathbf{T}_{g1}$", 17);//, {{"linewidth", "2"}}, "None");
+  LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_g2, sqrt(12.56), "m", {{"linewidth", "2"}, {"alpha", "0.5"}}, "$\\mathbf{T}_{g2}$", 17);//, {{"linewidth", "2"}});
 
   LieUtils::plot_se3_elements_2d(samples_g1, "k");
   LieUtils::plot_se3_elements_2d(samples_g2, "k");
@@ -91,11 +94,13 @@ int main()
   auto T_g2_indep = Lie::make_uncertain_state(T_g2.mu(), T_g2.marginal_cov());  
 
   auto T_12_indep = Lie::between(T_g1_indep, T_g2_indep);
-  LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_12_indep, sqrt(11.34), "c", {{"linewidth", "2"}, {"alpha", "0.5"}}, "$\\mathbf{T}_{12}$ Indep. Rel. Pose", 20, 7);
+  //  LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_12_indep, sqrt(11.34), "c", {{"linewidth", "2"}, {"alpha", "0.5"}}, "$\\mathbf{T}_{12}$ Indep. Rel. Pose", 20, 7);
+  LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_12_indep, sqrt(12.56), "c", {{"linewidth", "4"}, {"alpha", "0.5"}}, "$\\mathbf{T}_{12}$ Indep. Rel. Pose", 20, 7);  
   
   auto T_12 = Lie::between(T_g1, T_g2);
-  LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_12, sqrt(11.34), "g", {{"linewidth", "2"}, {"alpha", "0.5"}}, "$\\mathbf{T}_{12}$ Joint Rel. Pose", 20, 7);
-
+  //LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_12, sqrt(11.34), "g", {{"linewidth", "2"}, {"alpha", "0.5"}}, "$\\mathbf{T}_{12}$ Joint Rel. Pose", 20, 7);
+  LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_12, sqrt(12.56), "g", {{"linewidth", "4"}, {"alpha", "0.5"}}, "$\\mathbf{T}_{12}$ Joint Rel. Pose", 20, 7);
+  
   LieUtils::plot_se3_elements_2d(samples_12, "k", "Samples");
   
   plt::legend("lower right");

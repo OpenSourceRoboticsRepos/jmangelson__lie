@@ -1,5 +1,5 @@
-////////////////////////////////////////
-// Generates Figures 10, 11 and Table I
+///////////////////////////////////////////////
+// Generates Figures 10-14 and Tables I and II
 
 
 #include "lie/se3.hpp"
@@ -26,7 +26,8 @@
 #include <sstream>
 #include <limits.h>
 #include <unistd.h>
-#include <math.h> 
+#include <math.h>
+#include <map>
 
 std::string getexepath()
 {
@@ -35,9 +36,18 @@ std::string getexepath()
   return std::string( result, (count > 0) ? count : 0 );
 }
 
-double covariance_error(const Eigen::MatrixXd& Sigma_MC, const Eigen::MatrixXd& Sigma_test)
+double covariance_error(const Eigen::MatrixXd& Sigma_MC, const Eigen::MatrixXd& Sigma_test, bool normalize)
 {
-  return sqrt( ( (Sigma_test - Sigma_MC).transpose() * (Sigma_test - Sigma_MC) ).trace() );
+  if(normalize)
+  {
+    double frob_mc = sqrt( ( Sigma_MC*Sigma_MC.transpose() ).trace() );
+  
+    return sqrt( ( (Sigma_test/frob_mc - Sigma_MC/frob_mc).transpose() * (Sigma_test/frob_mc - Sigma_MC/frob_mc) ).trace() );
+  }
+  else
+  {
+    return sqrt( ( (Sigma_test - Sigma_MC).transpose() * (Sigma_test - Sigma_MC) ).trace() );
+  }
 }
 
 ///////////////////////////
@@ -206,6 +216,43 @@ calculate_mc_relative_pose_cov(
   return Sigma_12_MC;
 }
 
+Eigen::MatrixXd
+calculate_mc_relative_pose_cov_xyzrph(
+    const Eigen::MatrixXd& H_g1_est,
+    const Eigen::MatrixXd& H_g2_est,
+    const Eigen::MatrixXd& Sigma_g1g2_est)
+{
+  int NUM_SAMPLES = 1000;
+  Eigen::MatrixXd Sigma_g1g2 = expand_2D_covariance(Sigma_g1g2_est);
+  Eigen::VectorXd zero = Eigen::VectorXd::Zero(12);
+  Eigen::MatrixXd xi = MR::STAT::sample_mvg(zero, Sigma_g1g2, NUM_SAMPLES);
+
+  auto T_g1_mu = SE2_mat_to_SE3(H_g1_est);
+  auto T_g2_mu = SE2_mat_to_SE3(H_g2_est);  
+
+  //  auto T_12_mu = Lie::between(T_g1_mu, T_g2_mu);
+
+
+  Eigen::MatrixXd xyzrph_samples(6, NUM_SAMPLES);
+  
+  for(int i=0;i<NUM_SAMPLES;i++)
+  {
+    auto T_g1_sample = Lie::compose( Lie::SE3::Exp(xi.col(i).head<6>()),
+                                     T_g1_mu );
+    auto T_g2_sample = Lie::compose( Lie::SE3::Exp(xi.col(i).tail<6>()),
+                                     T_g2_mu );
+
+    auto T_12_sample = Lie::between( T_g1_sample, T_g2_sample );
+
+    Eigen::VectorXd xyzrph_sample = SE3_to_xyzrph(T_12_sample);
+    xyzrph_samples.col(i) = xyzrph_sample;
+  }
+
+  Eigen::MatrixXd Sigma_12_MC = MR::STAT::mvg_cov(xyzrph_samples);
+  return Sigma_12_MC;
+}
+
+
 Eigen::MatrixXd 
 calculate_relative_pose_cov_independent(
     const Eigen::MatrixXd& H_g1_est,
@@ -246,6 +293,27 @@ calculate_relative_pose_cov_joint(
   auto T_12 = Lie::between(T_g1, T_g2);
 
   return T_12.marginal_cov();
+}
+
+Eigen::MatrixXd 
+calculate_relative_pose_cov_ssc(
+    const Eigen::MatrixXd& H_g1_est,
+    const Eigen::MatrixXd& H_g2_est,
+    const Eigen::MatrixXd& Sigma_g1g2_ssc)
+{
+  auto T_g1_mu = SE2_mat_to_SE3(H_g1_est);
+  auto T_g2_mu = SE2_mat_to_SE3(H_g2_est);
+
+  Eigen::VectorXd x_g1 = SE3_to_xyzrph(T_g1_mu);
+  Eigen::VectorXd x_g2 = SE3_to_xyzrph(T_g2_mu);  
+  //  x_g1g2 << SE3_to_xyzrph(T_g1_mu), SE3_to_xyzrph(T_g2_mu);
+  Eigen::MatrixXd Sigma_g1g2 = expand_2D_covariance(Sigma_g1g2_ssc);
+
+  Eigen::MatrixXd J = MR::SSC::tail2tail_jac(x_g1, x_g2);
+
+  Eigen::MatrixXd Sigma_12 = J * Sigma_g1g2 * J.transpose();
+
+  return Sigma_12;
 }
 
 ///////////////////////////////////////////////////////
@@ -373,7 +441,7 @@ corr_to_color(double corr)
 }
 
 std::tuple<double, double, double>
-error_to_color(double error, double max_error)
+error_to_color(double error, double max_error, double hue)
 {
   double val = error/max_error;
 
@@ -382,7 +450,7 @@ error_to_color(double error, double max_error)
   assert(val >= 0 );
   assert(val <= 1 );  
 
-  auto rgb = HSL_to_RGB(0, 1, 1-val*0.75);        
+  auto rgb = HSL_to_RGB(hue, 1, 1-val*0.75);        
   return rgb;
 }
 
@@ -452,7 +520,8 @@ void plot_covariance_error(
     const PoseData& p_data,
     std::vector< std::tuple<unsigned int, unsigned int, Eigen::MatrixXd> > pose_data,
     std::vector<double> cov_error,
-    double max_error)
+    double max_error,
+    double hue)
 {
   plt::figure_size(600,300);  
 
@@ -465,7 +534,7 @@ void plot_covariance_error(
     std::vector<double> x = {p_data.final_poses[id1](0,2), p_data.final_poses[id2](0,2)};
     std::vector<double> y = {p_data.final_poses[id1](1,2), p_data.final_poses[id2](1,2)};
 
-    plt::plot_color(x, y, error_to_color(abs(cov_error[i]), max_error));
+    plt::plot_color(x, y, error_to_color(abs(cov_error[i]), max_error, hue));
   }
 
   plot_2d_trajectory(p_data);
@@ -479,7 +548,8 @@ evaluate_correctness(const std::string& gt_pose_datafile,
                      const std::string& dataset_ssc_cov_datafile,
                      int pose_offset,
                      bool plot,
-                     double max_error)    
+                     double max_error_indep,
+                     double max_error_ssc)    
 {
 
   std::cout << "Pose Offset: " << pose_offset << " =========================================================\n";
@@ -527,7 +597,7 @@ evaluate_correctness(const std::string& gt_pose_datafile,
 
   /////////////////////////////////////////
   // Load covariance data (Lie Algebra)
-  std::cout << "Reading lie covariance data...";
+  std::cout << "Reading Lie covariance data...";
   filename = path + dataset_lie_cov_datafile;
   std::cout << filename << "\n";
   std::ifstream in2(filename.c_str(), std::ios::in | std::ios::binary);                   
@@ -561,6 +631,9 @@ evaluate_correctness(const std::string& gt_pose_datafile,
 
   std::vector<double> joint_cov_error;
   std::vector<double> indep_cov_error;
+
+  std::vector<double> joint_cov_error_norm;  
+  std::vector<double> ssc_cov_error;  
   int i=0;
 
   while(! pose_data.indices.empty())
@@ -592,17 +665,34 @@ evaluate_correctness(const std::string& gt_pose_datafile,
                                                                   pose_data.final_poses[id2],
                                                                   cov_data_lie.covariance_blocks.front());
 
-    // Calculate Joint Cov for Pair
+    // Calculate Indep Cov for Pair
     Eigen::MatrixXd Indep_cov = calculate_relative_pose_cov_independent(pose_data.final_poses[id1],
                                                                         pose_data.final_poses[id2],
                                                                         cov_data_lie.covariance_blocks.front());
 
+    // Calculate MC Cov for Pair SSC
+    Eigen::MatrixXd MC_cov_ssc = calculate_mc_relative_pose_cov_xyzrph(pose_data.final_poses[id1],
+                                                                       pose_data.final_poses[id2],
+                                                                       cov_data_lie.covariance_blocks.front());
+
+    // Calculate SSC Cov for Pair
+    Eigen::MatrixXd SSC_cov = calculate_relative_pose_cov_ssc(pose_data.final_poses[id1],
+                                                              pose_data.final_poses[id2],
+                                                              cov_data_ssc.covariance_blocks.front());    
+
+
     // Evaluate Error
-    double pair_joint_cov_error = covariance_error(MC_cov, Joint_cov);
-    double pair_indep_cov_error = covariance_error(MC_cov, Indep_cov);    
+    double pair_joint_cov_error = covariance_error(MC_cov, Joint_cov, false);
+    double pair_indep_cov_error = covariance_error(MC_cov, Indep_cov, false);
+
+    double pair_joint_cov_error_norm = covariance_error(MC_cov, Joint_cov, true);
+    double pair_ssc_cov_error = covariance_error(MC_cov_ssc, SSC_cov, true);        
 
     joint_cov_error.push_back(pair_joint_cov_error);
     indep_cov_error.push_back(pair_indep_cov_error);
+
+    joint_cov_error_norm.push_back(pair_joint_cov_error_norm);    
+    ssc_cov_error.push_back(pair_ssc_cov_error);    
     
     used_pairs.push_back(
         std::make_tuple(id1, id2, cov_data_lie.covariance_blocks.front()));
@@ -621,13 +711,18 @@ evaluate_correctness(const std::string& gt_pose_datafile,
     plot_2d_correlation(pose_data, used_pairs, 1);
     plot_2d_correlation(pose_data, used_pairs, 2);
 
-    plot_covariance_error(pose_data, used_pairs, joint_cov_error, max_error);
-    plot_covariance_error(pose_data, used_pairs, indep_cov_error, max_error);    
+    plot_covariance_error(pose_data, used_pairs, joint_cov_error, max_error_indep, 0);
+    plot_covariance_error(pose_data, used_pairs, indep_cov_error, max_error_indep, 0);
+
+    plot_covariance_error(pose_data, used_pairs, joint_cov_error_norm, max_error_ssc, 30);
+    plot_covariance_error(pose_data, used_pairs, ssc_cov_error, max_error_ssc, 30);        
   }
 
   std::vector< std::vector<double> > result;
   result.push_back(joint_cov_error);
   result.push_back(indep_cov_error);
+  result.push_back(joint_cov_error_norm);  
+  result.push_back(ssc_cov_error);
   return result;
 }
 
@@ -649,9 +744,15 @@ double std_dev(const std::vector<double> data)
 int main()
 {
   std::vector<double> eval_pose_offsets = {5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 100, 200, 500};
+  //std::vector<double> eval_pose_offsets = {50, 100};
 
   std::vector<double> joint_error;
-  std::vector<double> indep_error;  
+  std::vector<double> indep_error;
+  std::vector<double> joint_error_norm;  
+  std::vector<double> ssc_error;
+
+  // std::map<double, double> indep_max_error;
+  // std::map<double, double> ssc_max_error;  
 
   for(int i=0;i<eval_pose_offsets.size();i++)
   {
@@ -662,27 +763,53 @@ int main()
                              "../../test_data/manhattanOlson3500.txt_covariances.cereal",
                              eval_pose_offsets[i],
                              false,
+                             0,
                              0);
 
     for(auto error : result[0])
       joint_error.push_back(error);
     for(auto error : result[1])
-      indep_error.push_back(error);    
+      indep_error.push_back(error);
+    for(auto error : result[2])
+      joint_error_norm.push_back(error);    
+    for(auto error : result[3])
+      ssc_error.push_back(error);
+
+    // double mean_indep_error = std::accumulate( result[1].begin(), result[1].end(), 0.0)/result[1].size();
+    // double stddev_indep_error = std_dev(result[1]);
+
+    // double mean_ssc_error = std::accumulate( result[3].begin(), result[3].end(), 0.0)/result[3].size();
+    // double stddev_ssc_error = std_dev(result[3]);
+
+    // double MAX_ERROR_INDEP = 2.0*stddev_indep_error + mean_indep_error;
+    // double MAX_ERROR_SSC = 2.0*stddev_ssc_error + mean_ssc_error;
+    // indep_max_error[eval_pose_offsets[i]] = MAX_ERROR_INDEP;
+    // ssc_max_error[eval_pose_offsets[i]] = MAX_ERROR_SSC;    
   }
 
   double mean_joint_error = std::accumulate( joint_error.begin(), joint_error.end(), 0.0)/joint_error.size();
   double stddev_joint_error = std_dev(joint_error);
 
   double mean_indep_error = std::accumulate( indep_error.begin(), indep_error.end(), 0.0)/indep_error.size();
-  double stddev_indep_error = std_dev(indep_error);  
+  double stddev_indep_error = std_dev(indep_error);
 
+  double mean_joint_error_norm = std::accumulate( joint_error_norm.begin(), joint_error_norm.end(), 0.0)/joint_error_norm.size();
+  double stddev_joint_error_norm = std_dev(joint_error_norm);
+  
+
+  double mean_ssc_error = std::accumulate( ssc_error.begin(), ssc_error.end(), 0.0)/ssc_error.size();
+  double stddev_ssc_error = std_dev(ssc_error);  
+
+  
 
   // Max error for color scaling set at 2 std deviations above the mean
-  double MAX_ERROR = 2.0*stddev_indep_error + mean_indep_error;
-  if(MAX_ERROR == 0 || isnan(MAX_ERROR)) MAX_ERROR = 7.5;
+  double MAX_ERROR_INDEP = 2.0*stddev_indep_error + mean_indep_error;
+  double MAX_ERROR_SSC = 2.0*stddev_ssc_error + mean_ssc_error;
+  if(MAX_ERROR_INDEP == 0 || isnan(MAX_ERROR_INDEP)) MAX_ERROR_INDEP = 7.5;
+  if(MAX_ERROR_SSC == 0 || isnan(MAX_ERROR_SSC)) MAX_ERROR_SSC = 1.12;  
 
-  // Plot Correlation
-  std::vector<double> pose_offsets = {50, 500};
+  // Plot Correlation and Error
+  std::vector<double> pose_offsets = {5, 10, 50, 100, 200, 500};
   
   for(int i=0;i<pose_offsets.size();i++)
   {
@@ -693,15 +820,30 @@ int main()
                              "../../test_data/manhattanOlson3500.txt_covariances.cereal",
                              pose_offsets[i],
                              true,
-                             MAX_ERROR);
+                             MAX_ERROR_INDEP,
+                             MAX_ERROR_SSC);
+    //                             indep_max_error[pose_offsets[i]],
+    //                             ssc_max_error[pose_offsets[i]]);
   }
 
+  std::cout << "=========================================================\n";  
   std::cout << "Joint Error Mean: " << mean_joint_error << "\n";
   std::cout << "Joint Error StdDev: " << stddev_joint_error << "\n";
 
   std::cout << "Indep Error Mean: " << mean_indep_error << "\n";
   std::cout << "Indep Error StdDev: " << stddev_indep_error << "\n";
-  std::cout << "Num Pose Pairs: " << joint_error.size() << "\n";    
+
+  std::cout << "=========================================================\n";
+  std::cout << "Normalized Joint Error Mean: " << mean_joint_error_norm << "\n";
+  std::cout << "Normalized Joint Error StdDev: " << stddev_joint_error_norm << "\n";
+  
+  std::cout << "Normalized SSC Error Mean: " << mean_ssc_error << "\n";
+  std::cout << "Normalized SSC Error StdDev: " << stddev_ssc_error << "\n";
+
+  std::cout << "=========================================================\n";
+  std::cout << "Num Pose Pairs: " << joint_error.size() << "\n";
+  std::cout << "Max Error for Color Scale (Indep): " << MAX_ERROR_INDEP << "\n";
+  std::cout << "Max Error for Color Scale (SSC): " << MAX_ERROR_SSC << "\n";        
 
   plt::show();
 }

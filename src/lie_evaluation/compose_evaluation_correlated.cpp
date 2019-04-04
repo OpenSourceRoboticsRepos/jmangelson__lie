@@ -65,7 +65,7 @@ perform_evaluation(double rho=0.4, double rot_scale=5, double tran_scale=5, doub
   block_cov.block(6,0,6,6) = cross_cov;
   block_cov.block(0,6,6,6) = cross_cov;
   
-  int NUM_SAMPLES = 1000;
+  int NUM_SAMPLES = 10000;
 
   std::vector<Lie::SE3> final_poses;
  
@@ -179,13 +179,18 @@ perform_evaluation(double rho=0.4, double rot_scale=5, double tran_scale=5, doub
   if(plot)
   {
   
-    LieUtils::plot_xy_sigma_error_ellipse(x_gt(0), x_gt(1), Sigma_x_gt, sqrt(9.2103), "r", "SSC Head-to-Tail ([5])", {{"linewidth", "2"}, {"alpha", "0.5"}});
+    LieUtils::plot_xy_sigma_error_ellipse(x_gt(0), x_gt(1), Sigma_x_gt, sqrt(5.9915), "r", "SSC Head-to-Tail ([5])", {{"linewidth", "2"}, {"alpha", "0.5"}});
 
   
-    LieUtils::plot_flattened_sigma_error_ellipsoid_3dsphere(T_gt, sqrt(20.06), "g", {{"linewidth", "2"}, {"alpha", "0.5"}}, "Joint Lie Algebra Comp (Proposed)");  
+    //    LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_gt, sqrt(9.2103), "g", {{"linewidth", "5"}, {"alpha", "0.5"}}, "Joint Lie Algebra Comp (Proposed)", 18);  
   
-    LieUtils::plot_flattened_sigma_error_ellipsoid_3dsphere(T_gt_indep, sqrt(20.06), "c", {{"linewidth", "2"}, {"alpha", "0.5"}}, "Indep. Lie Algebra Comp ([1])");
+    //    LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_gt_indep, sqrt(9.2103), "c", {{"linewidth", "5"}, {"alpha", "0.5"}}, "Indep. Lie Algebra Comp ([1])", 18);
 
+    LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_gt, sqrt(12.56), "g", {{"linewidth", "4"}, {"alpha", "0.5"}}, "Joint Lie Algebra Comp (Proposed)", 20, 10);  
+  
+    LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_gt_indep, sqrt(12.56), "c", {{"linewidth", "4"}, {"alpha", "0.5"}}, "Indep. Lie Algebra Comp ([1])", 20, 10);
+
+    
     plt::legend("lower left");
     plt::xlabel("x (meters)");
     plt::ylabel("y (meters)");
@@ -227,6 +232,9 @@ perform_evaluation(double rho=0.4, double rot_scale=5, double tran_scale=5, doub
     auto error = Lie::compose(s, T_gt_indep.mu().inverse());    
     auto error_vec = Lie::SE3::Log(error);
     auto mahal_dist_squared = error_vec.transpose() * Information_indep * error_vec;
+
+    //    std::cout << error_vec.transpose() << "\n";
+    //    std::cout << mahal_dist_squared << "\n";    
 
     if(mahal_dist_squared(0) < 22.4577) //p = 0.99p973, dof=6 20.061901972375509
     {
@@ -288,6 +296,8 @@ int main()
   plt::figure();
   perform_evaluation(0.4, 5, 5, 10, true);
 
+  //  plt::show();
+  
   // Evaluate vs. Num Steps
   {
     std::vector<double> num_steps;

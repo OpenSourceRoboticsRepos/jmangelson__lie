@@ -45,7 +45,7 @@ int main()
   Lie::SE3 T_g1_mu (3, 3, 0, 0.0, 0.0, PI/4.0);//-PI/4.0);
 
   Eigen::VectorXd diag(6);
-  diag << 0.01, 0.01, 0.00001, 0.00001, 0.00001, 0.08;
+  diag << 0.01, 0.01, 0.00001, 0.00001, 0.00001, 0.1;
   Eigen::MatrixXd cov = diag.asDiagonal();
 
   auto T_g1 = Lie::make_uncertain_state(T_g1_mu, cov);
@@ -54,7 +54,7 @@ int main()
 
   Eigen::VectorXd zero = Eigen::VectorXd::Zero(6);
 
-  int N = 10000;
+  int N = 100000;
   Eigen::MatrixXd noise = MR::STAT::sample_mvg(zero, cov, N);
 
   std::vector<Lie::SE3> samples;
@@ -75,7 +75,7 @@ int main()
   LieUtils::plot_frame(0,0,0, "r");
 
 
-  LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_g1, sqrt(20.06), "m", {{"linewidth", "5"}, {"alpha", "0.5"}}, "True Distribution");  
+  LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_g1, sqrt(12.5916), "m", {{"linewidth", "5"}, {"alpha", "0.5"}}, "True Distribution");  
   LieUtils::plot_frame(T_g1_mu);
 
   // Generate SSC Representation
@@ -99,13 +99,13 @@ int main()
 
   
   // Plot Converted Distribution
-  LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_g1_converted, sqrt(20.06), "g", {{"linewidth", "5"}, {"alpha", "0.5"}}, "SSC Converted to Algebra via UT", 16, 7);
+  LieUtils::plot_flattened_sigma_error_ellipsoid_5dsphere(T_g1_converted, sqrt(12.5916), "g", {{"linewidth", "5"}, {"alpha", "0.5"}}, "SSC Converted to Algebra via UT", 16, 7);
   LieUtils::plot_frame(T_g1_converted.mu());
 
   // Plot SSC Representation
   LieUtils::plot_xy_sigma_error_ellipse(xyzrph_mu(0),
                                         xyzrph_mu(1),
-                                        xyzrph_cov, sqrt(9.21), "r", "SSC Sample Covariance",{{"linewidth", "5"},{"alpha", "0.5"}});
+                                        xyzrph_cov, sqrt(5.9915), "r", "SSC Sample Covariance",{{"linewidth", "5"},{"alpha", "0.5"}});
   
   
  
