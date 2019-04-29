@@ -22,6 +22,10 @@ a `build/` directory. If one is not found it will be installed to
 
 **System-wide:** `make BUILD_PREFIX=<build_location>` as root.
 
+### How to use the library? ###
+
+An example is given in `src/lie_examples/`.
+
 ### Unit Testing
 This project uses [GTest](https://github.com/google/googletest) for unit testing and will automatically download it locally when
 you build.
