@@ -51,7 +51,8 @@ int main()
     xyzrph.col(i) = SE3_to_xyzrph(pose);
   }
 
-  // Create Figure
+  ///////////////////////////////////////////
+  // Create the Figure
   plt::figure_size(700,700);
 
   // Plot Origin
@@ -75,6 +76,26 @@ int main()
   //  plt::axis("equal");
 
   plt::legend("upper right");
+
+  ///////////////////////////////////////////
+  // Generate the Figure Again with Just SSC
+  plt::figure_size(700,700);
+
+  // Plot Origin
+  LieUtils::plot_frame(0, 0, 0);
+
+  // Plot Samples
+  LieUtils::plot_se3_elements_2d(samples, "k", "Samples");
+
+  // Plot XY Cov from SSC representation
+  LieUtils::plot_xy_sigma_error_ellipse(T_ab_mu.t()(0), T_ab_mu.t()(1), xyzrph_sample_cov, sqrt(5.9915), "r", "XY Sample Cov 99\% Likely", {{"linewidth", "2"}, {"alpha", "0.5"}});
+
+  plt::xlim(-2.0, 6.0);
+  plt::ylim(-2.0, 6.0);      
+  //  plt::axis("equal");
+
+  plt::legend("upper right");
+
   plt::show();
 }
 
