@@ -28,6 +28,7 @@
 #include <unistd.h>
 #include <math.h>
 #include <map>
+#include <cmath>
 
 std::string getexepath()
 {
@@ -805,8 +806,8 @@ int main()
   // Max error for color scaling set at 2 std deviations above the mean
   double MAX_ERROR_INDEP = 2.0*stddev_indep_error + mean_indep_error;
   double MAX_ERROR_SSC = 2.0*stddev_ssc_error + mean_ssc_error;
-  if(MAX_ERROR_INDEP == 0 || isnan(MAX_ERROR_INDEP)) MAX_ERROR_INDEP = 7.5;
-  if(MAX_ERROR_SSC == 0 || isnan(MAX_ERROR_SSC)) MAX_ERROR_SSC = 1.12;  
+  if(MAX_ERROR_INDEP == 0 || std::isnan(MAX_ERROR_INDEP)) MAX_ERROR_INDEP = 7.5;
+  if(MAX_ERROR_SSC == 0 || std::isnan(MAX_ERROR_SSC)) MAX_ERROR_SSC = 1.12;  
 
   // Plot Correlation and Error
   std::vector<double> pose_offsets = {5, 10, 50, 100, 200, 500};
