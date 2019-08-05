@@ -9,7 +9,7 @@ int main()
   /////////////////////////////////////////////////////
   
   // A variety of constructors can be used to create
-  // fixed (non-uncertaion)  Lie Group elements
+  // fixed (non-uncertain)  Lie Group elements
   //
   // In addition to Lie::SE3 (shown here),
   // Lie::SO3, Lie::SE2, and Lie::SO2 have also been
