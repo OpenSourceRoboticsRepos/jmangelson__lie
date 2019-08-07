@@ -642,7 +642,8 @@ evaluate_correctness(const std::string& gt_pose_datafile,
     auto id1 = std::get<0>(pose_data.indices.front());
     auto id2 = std::get<1>(pose_data.indices.front());
 
-    if(abs(id2 - id1) != pose_offset)
+    double diff = id2 - id1;
+    if(abs(diff) != pose_offset)
     {
       pose_data.indices.pop_front();
       gt_pose_data.relative_poses.pop_front();
